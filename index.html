@@ -191,9 +191,9 @@ function calculate(){
 }
 
 // ---- 雲端同步 ----
-const SYNC_LS='MIXED_AVERAGE_SYNC_V1',TE=new TextEncoder(),TD=new TextDecoder();
-let sync={on:false,url:'',room:'',key:'',pass:'',st:[],ft:0},syncing=false,syncTimer=null,pendingRender=false,_ck=null,_cid='';
-function loadSync(){try{const x=JSON.parse(localStorage.getItem(SYNC_LS)||'null');if(x)sync={...sync,...x,st:Array.isArray(x.st)?x.st:[]};}catch(e){}}
+const DEFAULT_SYNC_URL='https://mixed.r0925688881.workers.dev',SYNC_LS='MIXED_AVERAGE_SYNC_V1',TE=new TextEncoder(),TD=new TextDecoder();
+let sync={on:false,url:DEFAULT_SYNC_URL,room:'',key:'',pass:'',st:[],ft:0},syncing=false,syncTimer=null,pendingRender=false,_ck=null,_cid='';
+function loadSync(){try{const x=JSON.parse(localStorage.getItem(SYNC_LS)||'null');if(x)sync={...sync,...x,st:Array.isArray(x.st)?x.st:[]};}catch(e){}if(!sync.url)sync.url=DEFAULT_SYNC_URL;}
 function saveSync(){try{localStorage.setItem(SYNC_LS,JSON.stringify(sync));}catch(e){}}
 function fillSync(){$('sync-url').value=sync.url;$('sync-room').value=sync.room;$('sync-key').value=sync.key;$('sync-pass').value=sync.pass;$('sync-on').checked=sync.on;setSyncMsg(sync.on?'已啟用':'未啟用');}
 function setSyncMsg(t,type){const e=$('sync-msg');e.textContent=t;e.style.color=type==='warn'?'#fbbf24':type==='error'?'#ff426d':'#8fa0b8';}
@@ -232,7 +232,7 @@ async function doSync(auto){
  finally{syncing=false;}
 }
 function onSyncCfg(){
- const n={url:$('sync-url').value.trim().replace(/\/+$/,''),room:$('sync-room').value.trim(),key:$('sync-key').value.trim(),pass:$('sync-pass').value},want=$('sync-on').checked;
+ const n={url:$('sync-url').value.trim().replace(/\/+$/,'')||DEFAULT_SYNC_URL,room:$('sync-room').value.trim(),key:$('sync-key').value.trim(),pass:$('sync-pass').value},want=$('sync-on').checked;
  if(n.room&&!/^[A-Za-z0-9_-]{4,64}$/.test(n.room)){$('sync-on').checked=false;setSyncMsg('共用代碼需 4–64 字（英數、-、_）','warn');return;}
  if(want&&!(n.url&&n.room&&n.key)){$('sync-on').checked=false;setSyncMsg('請填寫網址、共用代碼與存取密鑰','warn');return;}
  const idChanged=n.url!==sync.url||n.room!==sync.room||n.key!==sync.key;
