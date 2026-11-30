@@ -193,8 +193,9 @@ function calculate(){
 // ---- 雲端同步 ----
 const DEFAULT_SYNC_URL='https://mixed.r0925688881.workers.dev',SYNC_LS='MIXED_AVERAGE_SYNC_V1',TE=new TextEncoder(),TD=new TextDecoder();
 let sync={on:false,url:DEFAULT_SYNC_URL,room:'',key:'',pass:'',st:[],ft:0},syncing=false,syncTimer=null,pendingRender=false,_ck=null,_cid='';
-const normUrl=u=>{u=String(u||'').trim().replace(/\/+$/,'');if(!u)return DEFAULT_SYNC_URL;if(!/^https?:\/\//i.test(u))u='https://'+u;return u.replace(/^http:\/\//i,'https://');};
-function loadSync(){try{const x=JSON.parse(localStorage.getItem(SYNC_LS)||'null');if(x)sync={...sync,...x,st:Array.isArray(x.st)?x.st:[]};}catch(e){}sync.url=normUrl(sync.url);}
+const cleanAscii=v=>String(v==null?'':v).replace(/[\uFF01-\uFF5E]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[^\x21-\x7E]/g,'');
+const normUrl=u=>{u=cleanAscii(u).replace(/\/+$/,'');if(!u)return DEFAULT_SYNC_URL;if(!/^https?:\/\//i.test(u))u='https://'+u;return u.replace(/^http:\/\//i,'https://');};
+function loadSync(){try{const x=JSON.parse(localStorage.getItem(SYNC_LS)||'null');if(x)sync={...sync,...x,st:Array.isArray(x.st)?x.st:[]};}catch(e){}sync.url=normUrl(sync.url);sync.key=cleanAscii(sync.key);}
 function saveSync(){try{localStorage.setItem(SYNC_LS,JSON.stringify(sync));}catch(e){}}
 function fillSync(){$('sync-url').value=sync.url;$('sync-room').value=sync.room;$('sync-key').value=sync.key;$('sync-pass').value=sync.pass;$('sync-on').checked=sync.on;setSyncMsg(sync.on?'已啟用':'未啟用');}
 function setSyncMsg(t,type){const e=$('sync-msg');e.textContent=t;e.style.color=type==='warn'?'#fbbf24':type==='error'?'#ff426d':'#8fa0b8';}
@@ -229,11 +230,11 @@ async function doSync(auto){
   saveSync();
   if(changed){save();if(inTableInput())pendingRender=true;else render();fetchAll(true);}
   const d=new Date();setSyncMsg('已同步 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
- }catch(e){setSyncMsg('同步失敗：'+(e&&e.message?e.message:'網路錯誤'),'error');}
+ }catch(e){let m=e&&e.message?e.message:'網路錯誤';if(e instanceof TypeError){let h='';try{h=new URL(sync.url).host;}catch(x){}m='無法連線到 '+(h||'Worker')+'（請核對網址拼寫，並檢查網路、VPN、廣告阻擋）';}setSyncMsg('同步失敗：'+m,'error');}
  finally{syncing=false;}
 }
 function onSyncCfg(){
- const n={url:normUrl($('sync-url').value),room:$('sync-room').value.trim(),key:$('sync-key').value.trim(),pass:$('sync-pass').value},want=$('sync-on').checked;
+ const n={url:normUrl($('sync-url').value),room:$('sync-room').value.trim(),key:cleanAscii($('sync-key').value),pass:$('sync-pass').value},want=$('sync-on').checked;
  if(n.room&&!/^[A-Za-z0-9_-]{4,64}$/.test(n.room)){$('sync-on').checked=false;setSyncMsg('共用代碼需 4–64 字（英數、-、_）','warn');return;}
  if(want&&!(n.url&&n.room&&n.key)){$('sync-on').checked=false;setSyncMsg('請填寫網址、共用代碼與存取密鑰','warn');return;}
  const idChanged=n.url!==sync.url||n.room!==sync.room||n.key!==sync.key;
@@ -244,7 +245,7 @@ function onSyncCfg(){
   try{localStorage.setItem(FEE_KEY,JSON.stringify(feeCfg));}catch(e){}save();
  }
  if(idChanged){sync.st=[];sync.ft=0;}
- Object.assign(sync,n,{on:want});$('sync-url').value=sync.url;saveSync();
+ Object.assign(sync,n,{on:want});$('sync-url').value=sync.url;$('sync-key').value=sync.key;saveSync();
  if(want)doSync(false);else setSyncMsg('未啟用');
 }
 // ---- 行情 ----
