@@ -38,6 +38,8 @@ main{max-width:1500px;margin:auto;padding:13px}.panel{background:rgba(10,14,23,.
 .trade-table th:nth-child(-n+2){background:#121c2b;z-index:3}
 .trade-table th:nth-child(1),.trade-table td:nth-child(1){left:0}
 .trade-table th:nth-child(2),.trade-table td:nth-child(2){left:30px;box-shadow:inset -1px 0 0 #1a263a,3px 0 6px rgba(0,0,0,.55)}
+.sync-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sync-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#8fa0b8}.sync-grid input{background:#030508;border:1px solid #26344a;color:#fff;border-radius:6px;padding:8px}#sync-msg{font-size:12px;color:#8fa0b8}
+@media(max-width:700px){.sync-grid{grid-template-columns:1fr}}
 .sym-table{width:100%;border-collapse:collapse;min-width:640px}.sym-table th,.sym-table td{border:1px solid #1a263a;padding:6px 4px;text-align:center;font-size:13px}.sym-table th{background:#121c2b;color:#9eacc0;font-size:12px}
 .col-no{width:30px}.col-stock{width:140px}.col-date{width:90px}.col-price{width:70px}.col-lots{width:58px}.col-amount{width:90px}.col-profit{width:135px}.col-percent{width:105px}
 .stock-cell{padding:3px!important}.stock-input{width:100%;background:#030508;border:1px solid #00aabd;border-radius:6px;color:var(--cyan);font-size:17px;font-weight:900;text-align:center;padding:6px 3px;text-transform:uppercase}
@@ -68,6 +70,12 @@ main{max-width:1500px;margin:auto;padding:13px}.panel{background:rgba(10,14,23,.
  <label><input type="checkbox" id="fee-on" onchange="onFee()"> 計入手續費及交易稅</label>
  <label>手續費折數 <input type="number" id="fee-disc" step="0.1" min="0.1" max="10" value="10" oninput="onFee()"> 折</label>
  <span>費率0.1425%（最低20元）｜賣出稅：股票0.3%、ETF（00開頭）0.1%</span></div></section>
+<section class="panel"><h2 class="section-title">☁ 雲端同步</h2><div class="sync-grid">
+ <label>Worker 網址<input id="sync-url" type="url" placeholder="https://xxx.workers.dev" autocomplete="off" onchange="onSyncCfg()"></label>
+ <label>共用代碼（各手機相同）<input id="sync-room" placeholder="例：my-stock-2026" autocomplete="off" onchange="onSyncCfg()"></label>
+ <label>存取密鑰<input id="sync-key" type="password" autocomplete="off" onchange="onSyncCfg()"></label>
+ <label>加密密碼（選填，各手機須相同）<input id="sync-pass" type="password" autocomplete="off" onchange="onSyncCfg()"></label>
+</div><div class="fee-bar" style="margin-top:10px"><label><input type="checkbox" id="sync-on" onchange="onSyncCfg()"> 開啟同步</label><button class="btn cyan" onclick="doSync(false)">立即同步</button><span id="sync-msg">未啟用</span></div></section>
 <section class="panel"><h2 class="section-title">▤ 各代碼持倉明細</h2><div class="table-scroll"><table class="sym-table"><thead><tr><th>代碼</th><th>名稱</th><th>剩餘張數</th><th>平均成本</th><th>現價</th><th>市值</th><th>浮動盈虧</th><th>已實現</th></tr></thead><tbody id="sym-body"><tr><td colspan="8">尚無資料</td></tr></tbody></table></div></section>
 <section class="panel table-panel">
  <div class="table-heading"><h2>▦ 股票交易紀錄（100行）</h2><span>僅限台股代碼｜自動儲存</span></div>
@@ -76,15 +84,15 @@ main{max-width:1500px;margin:auto;padding:13px}.panel{background:rgba(10,14,23,.
  <div class="table-footer"><div>平均成本（單一代碼）：<strong id="footer-average">0</strong></div><div>整體總盈虧：<strong id="footer-profit">0</strong></div><div>紀錄數量：<strong>100 行</strong></div></div>
 </section>
 <section class="panel"><h2 class="section-title">計算及使用說明</h2>
- <div class="bottom-note">1. 僅供台灣上市、上櫃股票及ETF使用，共100行，每行可輸入不同代碼（例：2330、0050、00888、00919）。<br>2. 每張以1000股計算，張數只能輸入整數。<br>3. 依表格由上往下計算；每列先買進、再賣出（不依日期排序）。<br>4. 賣出超過當時持倉時，超出部分不計入，並顯示「超賣」警告。<br>5. 行情依序取證交所即時價、Yahoo、證交所／櫃買收盤價；每60秒自動更新（頁面在背景時暫停）。<br>6. 資料存於本瀏覽器，請勿清除網站資料。已支援離線開啟（需先以HTTPS連線開啟一次）；離線時可編輯及計算，行情維持上次價格，恢復網路後自動更新。<br>7. 手續費及稅預設關閉，勾選後：買進手續費計入成本，賣出手續費與證交稅自賣出所得扣除。<br>8. 可用上方「匯出／匯入」備份或轉移資料。</div>
+ <div class="bottom-note">1. 僅供台灣上市、上櫃股票及ETF使用，共100行，每行可輸入不同代碼（例：2330、0050、00888、00919）。<br>2. 每張以1000股計算，張數只能輸入整數。<br>3. 依表格由上往下計算；每列先買進、再賣出（不依日期排序）。<br>4. 賣出超過當時持倉時，超出部分不計入，並顯示「超賣」警告。<br>5. 行情依序取證交所即時價、Yahoo、證交所／櫃買收盤價；每60秒自動更新（頁面在背景時暫停）。<br>6. 資料存於本瀏覽器，請勿清除網站資料。已支援離線開啟（需先以HTTPS連線開啟一次）；離線時可編輯及計算，行情維持上次價格，恢復網路後自動更新。<br>7. 手續費及稅預設關閉，勾選後：買進手續費計入成本，賣出手續費與證交稅自賣出所得扣除。<br>8. 可用上方「匯出／匯入」備份或轉移資料。<br>9. 雲端同步：各手機填入相同的 Worker 網址、共用代碼、存取密鑰後開啟；以「行」為單位，同一行同時修改以較晚者為準。行情不上傳，各手機自行查價。</div>
  <div class="bottom-note" style="border-top:1px solid var(--border);padding-top:10px;margin-top:10px"><b style="color:var(--cyan)">加權平均成本：</b><br>① 同代碼各列買進合併；不同代碼各自獨立。<br>② 平均成本＝剩餘成本 ÷ 剩餘股數。<br>③ 賣出已實現盈虧＝（賣出價×股數 − 賣出費用）−（賣出前平均成本×股數）。<br>④ 賣出後按比例扣除成本，剩餘平均成本不變；全數賣出後成本歸零。<br>⑤ 現價以「代碼」為單位共用；每列浮動盈虧以「該列自己的買進價」計算，賣出時各列按比例減少持股（單價不變），因此各列浮動盈虧加總＝整體浮動盈虧。</div>
 </section></main>
 <button id="backtop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 'use strict';
 const STORAGE_KEY='MIXED_AVERAGE_STRATEGY_V1',FEE_KEY='MIXED_AVERAGE_FEE_V1',ROW_COUNT=100;
-const blankTrade=()=>({date:'',price:'',lots:'',amount:''}),blankRow=()=>({symbol:'',name:'',src:'',latestPrice:null,buy:blankTrade(),sell:blankTrade()});
-let rows=[],requestVersion=Array(ROW_COUNT).fill(0),quoteCache={},twseCache=null,tpexCache=null,busy=false,feeCfg={on:false,disc:10};
+const blankTrade=()=>({date:'',price:'',lots:'',amount:''}),blankRow=()=>({t:0,symbol:'',name:'',src:'',latestPrice:null,buy:blankTrade(),sell:blankTrade()});
+let rows=[],requestVersion=Array(ROW_COUNT).fill(0),quoteCache={},twseCache=null,tpexCache=null,busy=false,feeCfg={on:false,disc:10,t:0};
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function positive(v){return v!==''&&v!==null&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)>0;}
@@ -101,10 +109,10 @@ function markEdited(el){if(el)el.dataset.edited='1';}
 function restoreEmpty(el){if(el.dataset.edited!=='1'&&el.value==='')el.value=el.dataset.originalValue??'';delete el.dataset.originalValue;delete el.dataset.edited;}
 function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(rows));}catch(e){setStatus('儲存空間不足','error');}}
 function load(){
- try{const f=JSON.parse(localStorage.getItem(FEE_KEY)||'null');if(f)feeCfg={on:!!f.on,disc:Number(f.disc)>0&&Number(f.disc)<=10?Number(f.disc):10};}catch(e){}
- try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(Array.isArray(s)){rows=Array.from({length:ROW_COUNT},(_,i)=>{const r=s[i]||blankRow(),buy={...blankTrade(),...(r.buy||{})},sell={...blankTrade(),...(r.sell||{})};for(const t of[buy,sell])if(t.lots!==''){t.lots=String(wholeLots(t.lots));if(t.lots==='0')t.lots='';}return{symbol:r.symbol||'',name:r.name||'',src:r.src||'',latestPrice:positive(r.latestPrice)?Number(r.latestPrice):null,buy,sell};});}else rows=Array.from({length:ROW_COUNT},blankRow);}catch(e){rows=Array.from({length:ROW_COUNT},blankRow);}
+ try{const f=JSON.parse(localStorage.getItem(FEE_KEY)||'null');if(f)feeCfg={on:!!f.on,disc:Number(f.disc)>0&&Number(f.disc)<=10?Number(f.disc):10,t:Number(f.t)||0};}catch(e){}
+ try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');if(Array.isArray(s)){rows=Array.from({length:ROW_COUNT},(_,i)=>{const r=s[i]||blankRow(),buy={...blankTrade(),...(r.buy||{})},sell={...blankTrade(),...(r.sell||{})};for(const t of[buy,sell])if(t.lots!==''){t.lots=String(wholeLots(t.lots));if(t.lots==='0')t.lots='';}return{t:Number(r.t)||0,symbol:r.symbol||'',name:r.name||'',src:r.src||'',latestPrice:positive(r.latestPrice)?Number(r.latestPrice):null,buy,sell};});}else rows=Array.from({length:ROW_COUNT},blankRow);}catch(e){rows=Array.from({length:ROW_COUNT},blankRow);}
 }
-function onFee(){feeCfg.on=$('fee-on').checked;const d=Number($('fee-disc').value);feeCfg.disc=d>0&&d<=10?d:10;try{localStorage.setItem(FEE_KEY,JSON.stringify(feeCfg));}catch(e){}calculate();}
+function onFee(){feeCfg.on=$('fee-on').checked;const d=Number($('fee-disc').value);feeCfg.disc=d>0&&d<=10?d:10;feeCfg.t=Date.now();scheduleSync();try{localStorage.setItem(FEE_KEY,JSON.stringify(feeCfg));}catch(e){}calculate();}
 function render(){let h='';rows.forEach((r,i)=>{h+=`<tr><td class="row-index">${i+1}</td><td class="stock-cell"><input id="symbol-${i}" class="stock-input" value="${esc(r.symbol)}" placeholder="股票代碼" autocomplete="off" onfocus="focusClear(this)" oninput="markEdited(this)" onblur="restoreEmpty(this)" onchange="onSymbol(${i},this.value)" onkeydown="if(event.key==='Enter')this.blur()"><div class="stock-info"><span id="name-${i}" class="stock-name">${esc(r.name||'尚未查詢')}</span><span id="price-${i}" class="stock-price">${positive(r.latestPrice)?fmt(r.latestPrice):'--'}</span></div></td>
 <td><input class="trade-input date" type="date" value="${esc(r.buy.date)}" onfocus="focusClear(this)" oninput="markEdited(this)" onblur="restoreEmpty(this)" onchange="onTrade(${i},'buy','date',this.value)"></td>
 <td><input class="trade-input" type="number" step="any" placeholder="買進價" value="${esc(r.buy.price)}" onfocus="focusClear(this)" oninput="onTrade(${i},'buy','price',this.value)" onblur="restoreEmpty(this)"></td>
@@ -116,7 +124,7 @@ function render(){let h='';rows.forEach((r,i)=>{h+=`<tr><td class="row-index">${
 <td><div id="sell-amount-${i}" class="amount">--</div></td><td><div id="row-profit-${i}" class="profit-cell">--</div><div id="row-warning-${i}" class="row-warning"></div></td><td id="row-percent-${i}" class="percent-cell">--</td></tr>`;});$('trade-body').innerHTML=h;$('fee-on').checked=feeCfg.on;$('fee-disc').value=feeCfg.disc;calculate();}
 const price=t=>positive(t.price)?Number(t.price):0,qty=t=>wholeLots(t.lots)*1000;
 function parseNum(v){const n=Number(String(v??'').replace(/,/g,'').trim());return Number.isFinite(n)?n:0;}
-function onTrade(i,type,field,value){const t=rows[i][type],el=document.activeElement;if(el?.tagName==='INPUT')markEdited(el);if(field==='lots'){const n=parseInt(value,10);t.lots=Number.isFinite(n)&&n>0?String(n):'';if(el?.type==='number'&&value!==''&&String(n)!==value)el.value=t.lots;}else t[field]=value;save();calculate();}
+function onTrade(i,type,field,value){const t=rows[i][type],el=document.activeElement;if(el?.tagName==='INPUT')markEdited(el);if(field==='lots'){const n=parseInt(value,10);t.lots=Number.isFinite(n)&&n>0?String(n):'';if(el?.type==='number'&&value!==''&&String(n)!==value)el.value=t.lots;}else t[field]=value;rows[i].t=Date.now();save();calculate();scheduleSync();}
 // ---- 手續費與稅 ----
 const buyFee=a=>feeCfg.on&&a>0?Math.max(20,Math.floor(a*0.001425*feeCfg.disc/10)):0;
 const sellFee=(a,sym)=>feeCfg.on&&a>0?Math.max(20,Math.floor(a*0.001425*feeCfg.disc/10))+Math.floor(a*(/^00/.test(sym)?0.001:0.003)):0;
@@ -181,6 +189,63 @@ function calculate(){
  const nm={};rows.forEach(r=>{if(r.symbol&&r.name&&r.name!=='查價失敗')nm[r.symbol]=r.name;});
  $('sym-body').innerHTML=a.bySym.length?a.bySym.map(s=>`<tr><td class="cyan-text">${esc(s.sym)}</td><td>${esc(nm[s.sym]||'--')}</td><td>${lotsFmt(s.qty)}</td><td>${s.qty>0?fmt(s.avg):'--'}</td><td>${s.px?fmt(s.px):'--'}</td><td>${s.px&&s.qty?money(s.val):'--'}</td><td class="${pcls(s.flt)}">${s.flt===null||!s.qty?'--':signed(s.flt)}</td><td class="${pcls(s.real)}">${signed(s.real)}</td></tr>`).join(''):'<tr><td colspan="8">尚無資料</td></tr>';
 }
+
+// ---- 雲端同步 ----
+const SYNC_LS='MIXED_AVERAGE_SYNC_V1',TE=new TextEncoder(),TD=new TextDecoder();
+let sync={on:false,url:'',room:'',key:'',pass:'',st:[],ft:0},syncing=false,syncTimer=null,pendingRender=false,_ck=null,_cid='';
+function loadSync(){try{const x=JSON.parse(localStorage.getItem(SYNC_LS)||'null');if(x)sync={...sync,...x,st:Array.isArray(x.st)?x.st:[]};}catch(e){}}
+function saveSync(){try{localStorage.setItem(SYNC_LS,JSON.stringify(sync));}catch(e){}}
+function fillSync(){$('sync-url').value=sync.url;$('sync-room').value=sync.room;$('sync-key').value=sync.key;$('sync-pass').value=sync.pass;$('sync-on').checked=sync.on;setSyncMsg(sync.on?'已啟用':'未啟用');}
+function setSyncMsg(t,type){const e=$('sync-msg');e.textContent=t;e.style.color=type==='warn'?'#fbbf24':type==='error'?'#ff426d':'#8fa0b8';}
+const inTableInput=()=>{const a=document.activeElement;return !!(a&&a.tagName==='INPUT'&&a.closest('#trade-body'));};
+const hasRowData=r=>!!(r.symbol||r.buy.price||r.buy.lots||r.sell.price||r.sell.lots);
+const rowData=r=>({s:r.symbol,b:{date:r.buy.date,price:r.buy.price,lots:r.buy.lots},x:{date:r.sell.date,price:r.sell.price,lots:r.sell.lots}});
+function applyRow(i,d,t){const r=rows[i],sy=/^\d{4,6}[A-Z]?$/.test(d&&d.s||'')?d.s:'',tr=o=>({date:String(o&&o.date||''),price:o&&o.price!=null?String(o.price):'',lots:o&&o.lots!=null?String(o.lots):'',amount:''});
+ if(r.symbol!==sy){r.name='';r.src='';r.latestPrice=null;}
+ r.symbol=sy;r.buy=tr(d&&d.b);r.sell=tr(d&&d.x);r.t=t;}
+const b64=u=>btoa(String.fromCharCode(...u)),unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function ckey(){const id=sync.pass+'|'+sync.room;if(_ck&&_cid===id)return _ck;const m=await crypto.subtle.importKey('raw',TE.encode(sync.pass),'PBKDF2',false,['deriveKey']);_ck=await crypto.subtle.deriveKey({name:'PBKDF2',salt:TE.encode('mixed-avg|'+sync.room),iterations:100000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);_cid=id;return _ck;}
+async function pack(o){if(!sync.pass)return o;const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(),TE.encode(JSON.stringify(o))));const u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return b64(u);}
+async function unpack(d){if(typeof d!=='string')return d;if(!sync.pass)throw new Error('雲端資料已加密，請輸入加密密碼');try{const u=unb64(d);return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await ckey(),u.slice(12))));}catch(e){throw new Error('加密密碼錯誤或與其他手機不同');}}
+function scheduleSync(ms=2500){if(!sync.on)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(true),ms);}
+async function doSync(auto){
+ if(!sync.on||!sync.url||!sync.room||!sync.key||syncing)return;
+ if(!navigator.onLine){if(!auto)setSyncMsg('離線中，恢復網路後自動同步','warn');return;}
+ if(inTableInput()){scheduleSync(4000);return;}
+ syncing=true;setSyncMsg('同步中…');
+ try{
+  const up={};for(let i=0;i<ROW_COUNT;i++){const r=rows[i];if(r.t>(sync.st[i]||0))up[i]={t:r.t,d:await pack(rowData(r))};}
+  const body={room:sync.room,rows:up};if(feeCfg.t>(sync.ft||0))body.fee={t:feeCfg.t,d:await pack({on:feeCfg.on,disc:feeCfg.disc})};
+  const res=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'application/json','X-Key':sync.key},body:JSON.stringify(body)});
+  if(res.status===401)throw new Error('存取密鑰錯誤');if(!res.ok)throw new Error('伺服器錯誤 '+res.status);
+  const doc=await res.json();let changed=false;
+  for(const k in up)sync.st[k]=Math.max(sync.st[k]||0,up[k].t);
+  if(body.fee)sync.ft=Math.max(sync.ft||0,body.fee.t);
+  for(const k in (doc.rows||{})){const i=+k,v=doc.rows[k];if(!(i>=0&&i<ROW_COUNT)||!v)continue;
+   if(v.t>rows[i].t){const d=await unpack(v.d);if(v.t>rows[i].t){applyRow(i,d,v.t);sync.st[i]=v.t;changed=true;}}
+   else if(v.t===rows[i].t)sync.st[i]=Math.max(sync.st[i]||0,v.t);}
+  if(doc.fee&&doc.fee.t>feeCfg.t){const f=await unpack(doc.fee.d);feeCfg={on:!!f.on,disc:Number(f.disc)>0&&Number(f.disc)<=10?Number(f.disc):10,t:doc.fee.t};sync.ft=doc.fee.t;try{localStorage.setItem(FEE_KEY,JSON.stringify(feeCfg));}catch(e){}changed=true;}
+  saveSync();
+  if(changed){save();if(inTableInput())pendingRender=true;else render();fetchAll(true);}
+  const d=new Date();setSyncMsg('已同步 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
+ }catch(e){setSyncMsg('同步失敗：'+(e&&e.message?e.message:'網路錯誤'),'error');}
+ finally{syncing=false;}
+}
+function onSyncCfg(){
+ const n={url:$('sync-url').value.trim().replace(/\/+$/,''),room:$('sync-room').value.trim(),key:$('sync-key').value.trim(),pass:$('sync-pass').value},want=$('sync-on').checked;
+ if(n.room&&!/^[A-Za-z0-9_-]{4,64}$/.test(n.room)){$('sync-on').checked=false;setSyncMsg('共用代碼需 4–64 字（英數、-、_）','warn');return;}
+ if(want&&!(n.url&&n.room&&n.key)){$('sync-on').checked=false;setSyncMsg('請填寫網址、共用代碼與存取密鑰','warn');return;}
+ const idChanged=n.url!==sync.url||n.room!==sync.room||n.key!==sync.key;
+ if(want&&(!sync.on||idChanged)){
+  const has=rows.some(hasRowData);
+  if(has&&!confirm('本機已有資料。開啟後會上傳本機資料，同一行以較新者為準。若這是第二支手機且雲端已有資料，建議先按「匯出」備份。繼續？')){$('sync-on').checked=false;return;}
+  const now=Date.now();rows.forEach(r=>{if(!r.t&&hasRowData(r))r.t=now;});if(!feeCfg.t&&feeCfg.on)feeCfg.t=now;
+  try{localStorage.setItem(FEE_KEY,JSON.stringify(feeCfg));}catch(e){}save();
+ }
+ if(idChanged){sync.st=[];sync.ft=0;}
+ Object.assign(sync,n,{on:want});saveSync();
+ if(want)doSync(false);else setSyncMsg('未啟用');
+}
 // ---- 行情 ----
 const PROXIES=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?'+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),u=>'https://r.jina.ai/'+u];
 // 所有代理同時競速，取最先成功的JSON，比逐個等待逾時快很多
@@ -223,7 +288,7 @@ function updateQuote(i){const r=rows[i],n=$('name-'+i),p=$('price-'+i);if(n)n.te
 async function onSymbol(i,v){
  let s=String(v||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(s&&!/^\d{4,6}[A-Z]?$/.test(s)){setStatus('請輸入台股代碼（例：00888）','warn');s='';const input=$('symbol-'+i);if(input)input.value='';}
- rows[i].symbol=s;rows[i].name='';rows[i].src='';rows[i].latestPrice=null;
+ rows[i].t=Date.now();scheduleSync();rows[i].symbol=s;rows[i].name='';rows[i].src='';rows[i].latestPrice=null;
  const ver=++requestVersion[i];
  // 同代碼已有報價就直接沿用
  const same=rows.find((r,k)=>k!==i&&r.symbol===s&&positive(r.latestPrice));
@@ -253,9 +318,9 @@ async function fetchAll(auto){
  }finally{busy=false;}
 }
 function exportData(){const b=new Blob([JSON.stringify({v:1,rows,fee:feeCfg})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mixed-average-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
-function importData(inp){const f=inp.files[0];inp.value='';if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result),arr=Array.isArray(d)?d:d.rows;if(!Array.isArray(arr))throw 0;if(!confirm('匯入會覆蓋目前全部資料，確定？'))return;localStorage.setItem(STORAGE_KEY,JSON.stringify(arr));if(d.fee)localStorage.setItem(FEE_KEY,JSON.stringify(d.fee));load();render();save();fetchAll();setStatus('匯入完成');}catch(e){setStatus('匯入失敗：檔案格式不正確','error');}};rd.readAsText(f);}
-function resetAll(){if(!confirm('確定清除全部100行的股票代碼、買賣紀錄及行情資料？此動作無法復原。'))return;requestVersion=requestVersion.map(v=>v+1);rows=Array.from({length:ROW_COUNT},blankRow);quoteCache={};save();render();setStatus('全部已重置');}
-function init(){load();render();if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});window.addEventListener('online',()=>fetchAll(true));window.addEventListener('offline',()=>setStatus('離線中｜顯示上次行情','warn'));const b=$('backtop');window.addEventListener('scroll',()=>b.classList.toggle('show',scrollY>250),{passive:true});fetchAll();setInterval(()=>{if(!document.hidden)fetchAll(true);},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchAll(true);});}
+function importData(inp){const f=inp.files[0];inp.value='';if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result),arr=Array.isArray(d)?d:d.rows;if(!Array.isArray(arr))throw 0;if(!confirm('匯入會覆蓋目前全部資料，確定？'))return;localStorage.setItem(STORAGE_KEY,JSON.stringify(arr));if(d.fee)localStorage.setItem(FEE_KEY,JSON.stringify(d.fee));load();const nw=Date.now();rows.forEach(r=>r.t=nw);feeCfg.t=nw;try{localStorage.setItem(FEE_KEY,JSON.stringify(feeCfg));}catch(e){}save();render();fetchAll();scheduleSync();setStatus('匯入完成');}catch(e){setStatus('匯入失敗：檔案格式不正確','error');}};rd.readAsText(f);}
+function resetAll(){if(!confirm('確定清除全部100行的股票代碼、買賣紀錄及行情資料？此動作無法復原。'))return;requestVersion=requestVersion.map(v=>v+1);rows=Array.from({length:ROW_COUNT},()=>({...blankRow(),t:Date.now()}));quoteCache={};save();render();scheduleSync();setStatus('全部已重置');}
+function init(){load();loadSync();render();fillSync();if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});window.addEventListener('online',()=>{fetchAll(true);doSync(true);});window.addEventListener('offline',()=>setStatus('離線中｜顯示上次行情','warn'));const b=$('backtop');window.addEventListener('scroll',()=>b.classList.toggle('show',scrollY>250),{passive:true});fetchAll();doSync(true);setInterval(()=>{if(!document.hidden){fetchAll(true);doSync(true);}},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){fetchAll(true);doSync(true);}});document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!inTableInput()){pendingRender=false;render();}scheduleSync(800);},250));}
 window.addEventListener('load',init);
 </script>
 </body></html>
