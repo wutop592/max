@@ -33,6 +33,11 @@ main{max-width:1500px;margin:auto;padding:13px}.panel{background:rgba(10,14,23,.
 .fee-bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:#aab7c9}.fee-bar label{display:flex;gap:6px;align-items:center}.fee-bar input[type=number]{width:62px;background:#030508;border:1px solid #26344a;color:#fff;border-radius:5px;padding:5px;text-align:center}
 .table-panel{padding:0;overflow:hidden}.table-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:13px}.table-heading h2{margin:0;color:var(--cyan);font-size:17px}.table-heading span{font-size:12px;color:#8190a6}
 .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%}.trade-table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:1100px}.trade-table th,.trade-table td{border:1px solid #1a263a;padding:3px 2px;text-align:center;vertical-align:middle}.trade-table th{background:#121c2b;color:#9eacc0;font-size:12px;font-weight:900;white-space:nowrap;padding:7px 3px}.trade-table td{font-size:13px}.trade-table tbody tr:nth-child(even){background:#0f19208c}
+.trade-table th:nth-child(-n+2),.trade-table td:nth-child(-n+2){position:sticky;background:#0a0f18;z-index:2}
+.trade-table tbody tr:nth-child(even) td:nth-child(-n+2){background:#0e171f}
+.trade-table th:nth-child(-n+2){background:#121c2b;z-index:3}
+.trade-table th:nth-child(1),.trade-table td:nth-child(1){left:0}
+.trade-table th:nth-child(2),.trade-table td:nth-child(2){left:30px;box-shadow:inset -1px 0 0 #1a263a,3px 0 6px rgba(0,0,0,.55)}
 .sym-table{width:100%;border-collapse:collapse;min-width:640px}.sym-table th,.sym-table td{border:1px solid #1a263a;padding:6px 4px;text-align:center;font-size:13px}.sym-table th{background:#121c2b;color:#9eacc0;font-size:12px}
 .col-no{width:30px}.col-stock{width:140px}.col-date{width:90px}.col-price{width:70px}.col-lots{width:58px}.col-amount{width:90px}.col-profit{width:135px}.col-percent{width:105px}
 .stock-cell{padding:3px!important}.stock-input{width:100%;background:#030508;border:1px solid #00aabd;border-radius:6px;color:var(--cyan);font-size:17px;font-weight:900;text-align:center;padding:6px 3px;text-transform:uppercase}
